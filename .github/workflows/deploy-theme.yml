@@ -1,0 +1,26 @@
+name: Deploy fearless theme zip
+on:
+  push:
+    paths: ["fearless-theme-fix.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract theme zip over site files
+        run: |
+          set -e
+          mkdir -p /tmp/x
+          unzip -o -q fearless-theme-fix.zip -d /tmp/x
+          SRC=/tmp/x
+          if [ ! -e /tmp/x/index.html ] && [ $(find /tmp/x -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]; then D=$(find /tmp/x -mindepth 1 -maxdepth 1 -type d); if [ -n "$D" ]; then SRC="$D"; fi; fi
+          rm -rf "$SRC/.git" "$SRC/.github" "$SRC/__MACOSX"
+          cp -a "$SRC"/. .
+          rm -rf __MACOSX fearless-theme-fix.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Deploy fearless theme" && git push)
